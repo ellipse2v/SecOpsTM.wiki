@@ -109,6 +109,96 @@ Unleash the power of automated threat modeling directly from your infrastructure
     python -m threat_analysis --ansible-path tests/ansible_playbooks/simple_web_server.yml --model-file my_ansible_threat_model.md
     ```
     The `my_ansible_threat_model.md` file will be saved inside the timestamped output directory.
+
+#### Defining Threat Model Metadata in Ansible Playbooks
+
+To provide comprehensive threat model information that goes beyond what can be inferred from basic Ansible tasks and inventory, you can embed a `threat_model_metadata` variable directly within your Ansible playbook's `vars` block. This approach allows you to define abstract concepts like zones, their types, and trust levels, which are crucial for a complete threat model.
+
+This metadata is read by the `ansible_plugin` but is **ignored by Ansible itself**, ensuring that your deployment processes remain unaffected.
+
+**Example of `threat_model_metadata` in an Ansible Playbook:**
+
+```yaml
+# my_ansible_playbook.yml
+---
+- name: Deploy My Application
+  hosts: my_servers
+  become: yes
+  vars:
+    threat_model_metadata:
+      name: "My Application Threat Model"
+      description: "Threat model for the deployed application infrastructure."
+      zones:
+        - name: "RIE"
+          type: "External"
+          trust_level: "Untrusted"
+        - name: "infra_boundary"
+          type: "DMZ"
+          trust_level: "Trusted"
+          sub_zones:
+            - name: "main"
+              type: "Internal"
+              trust_level: "Trusted"
+            - name: "fallback"
+              type: "Internal"
+              trust_level: "Trusted"
+      # You can also define other elements here if needed, e.g.,
+      # actors:
+      #   - name: "Admin"
+      #     isHuman: true
+      #     zone: "infra_boundary"
+      # components:
+      #   - name: "External_LoadBalancer"
+      #     type: "LoadBalancer"
+      #     zone: "RIE"
+  tasks:
+    - name: Configure web server
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+    # ... other Ansible tasks ...
+```
+
+**Structure of `threat_model_metadata`:**
+
+*   **`name`** (string, optional): The overall name of the threat model.
+*   **`description`** (string, optional): A brief description of the threat model.
+*   **`zones`** (list of dictionaries, optional): Defines the security zones within your architecture.
+    *   **`name`** (string, required): The name of the zone (e.g., "RIE", "infra_boundary", "main").
+    *   **`type`** (string, optional): The type of zone (e.g., "External", "DMZ", "Internal").
+    *   **`trust_level`** (string, optional): Indicates the trust level ("Trusted" or "Untrusted").
+    *   **`sub_zones`** (list of dictionaries, optional): Nested zones, following the same structure as `zones`.
+
+By leveraging `threat_model_metadata`, you can explicitly define your system's security architecture, including trust boundaries and their properties, directly within your IaC, providing a rich context for automated threat analysis.
+
+**Structure of `threat_model_metadata` (continued):**
+
+*   **`actors`** (list of dictionaries, optional): Defines human or system entities interacting with your system.
+    *   **`name`** (string, required): The name of the actor (e.g., "Admin", "Operator").
+    *   **`isHuman`** (boolean, optional): `true` if the actor is a human, `false` otherwise.
+    *   **`boundary`** (string, optional): The name of the boundary the actor resides in.
+
+*   **`components`** (list of dictionaries, optional): Defines the various software or hardware components in your system.
+    *   **`name`** (string, required): The name of the component (e.g., "WebServer", "Database").
+    *   **`stereotype`** (string, optional): The type of component (e.g., "Server", "LoadBalancer", "Switch", "Router").
+    *   **`boundary`** (string, optional): The name of the boundary the component resides in.
+    *   **`services`** (list of strings, optional): A list of services running on the component (e.g., "web", "app", "db", "ssh").
+
+*   **`data`** (list of dictionaries, optional): Defines types of data flowing through your system.
+    *   **`name`** (string, required): The name of the data type (e.g., "Web Traffic", "SSH Traffic", "Internal Traffic").
+    *   **`classification`** (string, optional): The sensitivity of the data ("PUBLIC", "RESTRICTED", "SECRET", "TOP_SECRET", "UNKNOWN").
+    *   **`lifetime`** (string, optional): The lifecycle of the data ("TRANSIENT", "LONG", "SHORT", "AUTO", "MANUAL", "HARDCODED", "NONE", "UNKNOWN").
+
+*   **`data_flows`** (list of dictionaries, optional): Defines communication paths between actors, components, and zones.
+    *   **`name`** (string, required): A descriptive name for the data flow.
+    *   **`source`** (string, required): The source of the data flow. Can be prefixed with `actor:`, `component:`, or `zone:` (e.g., "actor:Operator", "component:WebServer", "zone:Internet").
+    *   **`destination`** (string, required): The destination of the data flow. Can be prefixed with `actor:`, `component:`, or `zone:` (e.g., "component:Database", "zone:DMZ").
+    *   **`protocol`** (string, required): The protocol used for the data flow (e.g., "HTTPS", "SSH", "Any").
+    *   **`data`** (string, required): The name of the data type being transmitted (must be defined in the `data` section).
+    *   **`description`** (string, optional): A detailed description of the data flow.
+    *   **`is_authenticated`** (boolean, optional): `true` if the data flow is authenticated, `false` otherwise.
+    *   **`is_encrypted`** (boolean, optional): `true` if the data flow is encrypted, `false` otherwise.
+
 3.  **Review the Automated Insights:** Explore the generated reports and diagrams in the `output/` folder, now enriched with intelligence derived directly from your IaC.
 
 ### Web-based Graphical User Interface (GUI): Visualizing the Attack Surface
