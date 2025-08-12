@@ -32,3 +32,8 @@
         -   Elements with a `model_file` attribute will be rendered with an embedded hyperlink in the generated SVG.
         -   This link will point to the HTML page of the corresponding sub-model's diagram.
     -   **Step 4: Navigation UI**: Ensure the generated HTML pages for sub-models include clear navigation controls, such as a "Back to Parent" link or a breadcrumb trail, to allow users to easily move up and down the model hierarchy.
+Attack Path Enumeration and Simulation:
+       * Improvement: Implement algorithms to automatically identify and visualize potential attack paths through the
+         threat model (e.g., from an external actor to a critical database).
+       * Benefit: This helps prioritize defenses by understanding the most likely routes an attacker would take and
+         allows for "what-if" scenario analysis (e.g., "What if this control fails?")
