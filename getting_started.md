@@ -30,7 +30,7 @@ docker run -p 5000:5000 -v $(pwd)/output:/app/output \
 # With LLM inference — default provider is NVIDIA NIM (free tier available)
 # See https://build.nvidia.com/meta/llama-3_3-70b-instruct for a free API key
 docker run -p 5000:5000 \
-  -e NVIDIA_API_KEY=your_key \
+  -e NVIDIA_NIM_API_KEY=your_key \
   -v $(pwd)/output:/app/output \
   ellipse2v/secopstm:latest
 
@@ -48,7 +48,7 @@ docker run --rm \
   --init-rag
 
 docker run -p 5000:5000 \
-  -e NVIDIA_API_KEY=your_key \
+  -e NVIDIA_NIM_API_KEY=your_key \
   -v secopstm-rag:/app/rag \
   -v $(pwd)/output:/app/output \
   ellipse2v/secopstm:latest
@@ -116,5 +116,5 @@ The framework includes a web-based interface for interactive threat modeling, ac
 2.  **Open your browser** to the address shown in the console (usually `http://127.0.0.1:5000/`).
 
 3.  **Choose a mode:**
-    -   **Simple Mode**: Ideal for quick visualization and editing of threat models written in Markdown. It features a live preview and now supports multi-file projects through a tabbed interface, allowing you to edit a main model and its sub-models together.
-    -   **Graphical Editor**: A visual, drag-and-drop canvas for building threat models from scratch without writing Markdown. This mode is under active development.
+    -   **Simple Mode**: For quick visualization and editing of system models written in Markdown. It features a live preview and supports multi-file projects through a tabbed interface, so you can edit a main model and its sub-models together.
+    -   **Graphical Editor**: A visual, drag-and-drop canvas for building system models from scratch without writing Markdown. This mode is under active development.
