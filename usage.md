@@ -88,7 +88,7 @@ The named volume `secopstm-rag` persists across container restarts and image reb
 |---|---|---|
 | Output reports | `-v $(pwd)/output:/app/output` | Files land in `output/<timestamp>/` on the host |
 | AI config | `-v $(pwd)/ai_config.yaml:/app/config/ai_config.yaml:ro` | Switch provider/model without rebuilding |
-| Prompts | `-v $(pwd)/prompts.yaml:/app/config/prompts.yaml:ro` | Override LLM prompts |
+| Prompts | `-v $(pwd)/prompts.yaml:/app/threat_analysis/config/prompts.yaml:ro` | Override LLM prompts |
 | System model files | `-v $(pwd)/models:/models` | Pass `--model-file /models/model.md` |
 | CVE definitions | `-v $(pwd)/cve_definitions.yml:/app/cve_definitions.yml:ro` | Per-asset CVE list |
 | RAG vector store | `-v secopstm-rag:/app/rag` | Named volume, required for RAG |
@@ -240,6 +240,46 @@ Here's how to use the Ansible plugin with a sample playbook:
     python -m threat_analysis --ansible-path tests/ansible_playbooks/simple_web_server/simple_web_server.yml --model-file my_generated_model.md
     ```
 3.  **View the results** in the generated `output/` folder, which will now include elements from your Ansible configuration.
+
+### 3b. Infrastructure as Code (IaC) Integration (Docker Compose Example)
+
+The Docker Compose plugin maps `services:` to Servers (type inferred from the image — e.g.
+`postgres` → `database`, `redis` → `cache`, `nginx` → `web-server`), `networks:` to Boundaries,
+and both `depends_on:` and services sharing a custom network to Dataflows. A published `ports:`
+entry sets `internet_facing=true`; credential-looking `environment:` keys or any use of
+`secrets:`/`configs:` set `credentials_stored=true`.
+
+1.  **Point it at your compose file** (a direct path, or a directory containing
+    `docker-compose.yml`/`docker-compose.yaml`/`compose.yml`/`compose.yaml`):
+    ```bash
+    python -m threat_analysis --docker-compose-path path/to/docker-compose.yml
+    ```
+2.  **BOM files are generated automatically** — one per service under `output/<run>/BOM/`,
+    using the image name:tag as `software_version`. Populate `known_cves`/`patch_level` from
+    your vulnerability scanner to feed CVE-based scoring (see section 4).
+3.  **View the results** in the generated `output/` folder, same as the Ansible/Terraform flows.
+
+### 3c. Multi-User Workspaces (Optional)
+
+By default SecOpsTM is single-user: one model/project per server invocation. For a small team
+sharing one server instance, set `SECOPSTM_WORKSPACES_DIR` to a directory containing one
+subdirectory per project (each with its own `main.md`/`model.md`, optionally `BOM/` and
+`context/`):
+
+```bash
+export SECOPSTM_WORKSPACES_DIR=/path/to/workspaces_root
+python -m threat_analysis --server
+```
+
+A "Workspace" dropdown appears in the `/simple` editor toolbar, listing every valid subdirectory.
+Switching workspaces is per-browser-session (via a session cookie) — two people with two browser
+tabs open against the same server can each be looking at a different workspace without
+interfering with each other. There's no per-user access control: everyone reaching the server
+(with the same bearer token, if `SECOPSTM_REQUIRE_AUTH` is set) can pick any listed workspace —
+this is meant as a convenience for a trusted team, not a security boundary.
+
+Leaving `SECOPSTM_WORKSPACES_DIR` unset (the default) keeps single-user behavior identical to
+every previous version — no dropdown, no change.
 
 ### 4. CVE-Based Threat Generation (Optional)
 
@@ -397,7 +437,7 @@ Available inputs: `model-file`, `output-format` (`all`/`html`/`json`/`stix`), `o
 
 The Action installs SecOpsTM, runs the analysis, uploads artifacts, and can block merges when the threat severity threshold is exceeded. No server required.
 
-See `.github/workflows/threat-model.yml` and `action.yml` in the repository root for the full example workflow.
+See `examples/threat-model.yml` and `action.yml` in the repository root for the full example workflow.
 
 ---
 
